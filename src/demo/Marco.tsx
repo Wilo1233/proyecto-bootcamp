@@ -68,7 +68,7 @@ export function Presentacion() {
             Reserva un turno para tu familiar 🚀 (desplegado automáticamente)
           </Title>
           <Badge color="clinica" variant="filled" size="lg">
-            Versión 2.0
+            Versión 3.0
           </Badge>
         </Group>
         <Text size="lg" c="dimmed" maw={640} mb="lg">
@@ -93,7 +93,8 @@ export function Presentacion() {
             DEMO
           </Text>{' '}
           — datos ficticios en memoria; se pierden al recargar la página. No
-          envía mensajes ni usa servidor.
+          envía mensajes, y la orientación con IA usa un servicio simulado
+          (mock).
         </Alert>
       </Container>
     </Box>
@@ -110,8 +111,8 @@ export function PiePagina() {
       <Container size="lg">
         <Text size="sm" c="dimmed">
           DEMO · Consultorio Ejemplo es un nombre ficticio. Médicos, fechas y
-          turnos son inventados; nada se envía ni se guarda. No es un servicio
-          médico ni atiende emergencias.
+          turnos son inventados; nada se envía ni se guarda y la orientación con
+          IA es simulada. No es un servicio médico ni atiende emergencias.
         </Text>
       </Container>
     </Box>
