@@ -31,6 +31,7 @@ import { crearEsquema, type ValoresReserva } from './esquema.ts'
 import { IconoCheck } from './Iconos.tsx'
 import { ListaDatos } from './ListaDatos.tsx'
 import { Encabezado, PiePagina, Presentacion } from './Marco.tsx'
+import { OrientacionIA } from './OrientacionIA.tsx'
 import { Paso } from './Paso.tsx'
 import { ResumenCita } from './ResumenCita.tsx'
 import { TarjetaReserva } from './TarjetaReserva.tsx'
@@ -213,6 +214,9 @@ export function ReservaDemo() {
 
       <Box component="main" style={{ flex: 1 }}>
         <Container size="lg" py="xl">
+          <Box mb="xl">
+            <OrientacionIA onUsarEspecialidad={elegirEspecialidad} />
+          </Box>
           <Grid gap="xl">
             <Grid.Col span={{ base: 12, md: 8 }}>
               <form
