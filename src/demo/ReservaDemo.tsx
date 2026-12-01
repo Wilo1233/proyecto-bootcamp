@@ -83,7 +83,7 @@ export function ReservaDemo() {
     (clave: string) => ocupadosRef.current.has(clave),
     [],
   )
-  // oxlint-disable-next-line react/refs -- crearEsquema solo guarda la función; no lee la ref aquí
+  // eslint-disable-next-line react-hooks/refs -- crearEsquema solo guarda la función; no lee la ref aquí
   const [esquema] = useState(() => crearEsquema(estaOcupado))
 
   const form = useForm<ValoresReserva>({
