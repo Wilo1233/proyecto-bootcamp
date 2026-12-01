@@ -1,6 +1,6 @@
 # Taller 6 — Quality Gate con ESLint
 
-> Estado: **pasos 1 a 3 comprobados** con ejecuciones reales de GitHub Actions. El paso 4 (integración y despliegue) está **pendiente** y se completará tras fusionar el PR.
+> Estado: **completado.** Los pasos 1 a 4 están comprobados con ejecuciones reales de GitHub Actions: el PR #3 se fusionó en `main` (commit `299cf08`), el run del `push` terminó en verde con «Build» y «Deploy AWS S3», y el sitio de S3 responde con los archivos del build.
 
 ## 1. Identificación
 
@@ -75,7 +75,33 @@ Los nombres con hash (`index-DDuscQcu.css`, `index-IgzL2JKL.js`) coinciden con l
 
 ### Paso 4 — Integración y despliegue
 
-**PENDIENTE.** Se completará después de fusionar el PR #3 en `main` (ejecución del `push`, «Deploy AWS S3» y sitio publicado).
+**Fusión.** Con «Build» en verde y «Deploy AWS S3» omitido (es un PR), el PR #3 se fusionó en `main` con `gh pr merge 3 --merge` y sin borrar la rama `feature/quality-validation`. El commit de fusión es `299cf08` (`Merge pull request #3 from Wilo1233/feature/quality-validation`), a las 01:01 UTC del 1 de diciembre de 2026 (20:01 del 30 de noviembre, hora local). El error intencional del Reto 2 nunca llegó a `main`.
+
+![Captura 6: PR #3 con la etiqueta «Merged», 4 commits en main](taller-06-quality-gate/pr-merged.png)
+
+**Ejecución del `push` a `main`.** La fusión disparó el run **CI #17** (id `46550044671`, commit `299cf08`): <https://github.com/Wilo1233/proyecto-bootcamp/actions/runs/46550044671>. Terminó en **Success** en 40 s:
+
+| Trabajo | Resultado | Duración | Pasos relevantes |
+|---|---|---|---|
+| Build | Éxito | 28 s | `Validar calidad (ESLint)`, `Build` y `Subir artefacto` en verde |
+| Deploy AWS S3 | Éxito | 7 s | `Descargar artefacto`, `Configurar credenciales AWS`, `Verificar identidad AWS` y `Desplegar en Amazon S3` en verde |
+
+«Deploy AWS S3» corrió porque ahora el evento es un `push` a `main` y «Build» terminó bien (`needs: build`). Las credenciales temporales de AWS Academy se renovaron antes de la fusión, y el despliegue funcionó al primer intento, sin relanzar el run. Las únicas advertencias son avisos de Node.js 20 de las acciones `upload-artifact`, `download-artifact` y `configure-aws-credentials`; no afectan al resultado.
+
+![Captura 7: run CI #17 en main, Build y Deploy AWS S3 en verde](taller-06-quality-gate/run-main-deploy.png)
+
+**Sitio publicado.** <http://wilo-proyecto-bootcamp-2026.s3-website-us-east-1.amazonaws.com> (HTTP, sin HTTPS: el alojamiento web de S3 solo sirve HTTP). Se comprobó con `curl` justo después del despliegue:
+
+| Comprobación | Resultado |
+|---|---|
+| `GET /` | HTTP 200; `<title>` «Consultorio Ejemplo (ficticio) — Demo de reserva» |
+| `index.html` referencia | `assets/index-IgzL2JKL.js` y `assets/index-DDuscQcu.css` |
+| `GET /assets/index-IgzL2JKL.js` | HTTP 200, 499 965 bytes (igual que en el artefacto) |
+| `GET /assets/index-DDuscQcu.css` | HTTP 200, 224 819 bytes (igual que en el artefacto) |
+
+Los nombres con hash y los tamaños son los del artefacto `react-build` del Paso 3: lo que se publicó en S3 es el mismo `dist/` que se compiló y se revisó en el PR.
+
+![Captura 8: sitio publicado en S3 con el build de la fusión](taller-06-quality-gate/sitio.png)
 
 ## 4. Explicación del error y solución
 
@@ -87,4 +113,4 @@ Los nombres con hash (`index-DDuscQcu.css`, `index-IgzL2JKL.js`) coinciden con l
 
 ## 5. Conclusión
 
-El pipeline funciona como puerta de calidad: ESLint rechazó un archivo con un error de sintaxis, la corrección lo dejó pasar y el resultado fue un artefacto de producción listo para desplegar. El despliegue real a Amazon S3 se verificará al fusionar el PR, y esa evidencia (paso 4) se añadirá a este documento.
+El pipeline funciona como puerta de calidad: ESLint rechazó un archivo con un error de sintaxis, la corrección lo dejó pasar y el resultado fue un artefacto de producción. Al fusionar el PR #3 (commit `299cf08`), el run CI #17 repitió la validación, compiló, subió el artefacto y desplegó en Amazon S3; el sitio responde con los mismos archivos del artefacto (`index-IgzL2JKL.js` e `index-DDuscQcu.css`). El flujo completo es: rama, validación automática, PR, fusión y despliegue, con el error detenido antes de llegar a `main`.
