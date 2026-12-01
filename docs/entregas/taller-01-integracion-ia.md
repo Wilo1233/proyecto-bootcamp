@@ -1,6 +1,6 @@
 # Taller 1 — Integración de IA con un backend intermediario
 
-> Estado: **implementado; la prueba con el modelo real está pendiente de captura**. El backend (`server/`) y el contrato están hechos y se comprobaron las rutas de error y el manejo de las respuestas de Gemini (esta última, con respuestas simuladas). Falta ejecutar una consulta real con una clave de Gemini y capturarla (apartado 8). No se ha inventado ningún resultado.
+> Estado: **implementado; la prueba con el modelo real está bloqueada por la facturación de la clave**. El backend (`server/`) y el contrato están hechos. El 30 de noviembre de 2026 se ejecutó una consulta real contra Gemini con la clave del estudiante: la clave se autentica y Gemini acepta el formato de la petición, pero responde **402** («Your prepayment credits are depleted»), así que todavía no hay una respuesta 200 del modelo. Hay que recargar créditos o usar una clave de un proyecto con capa gratuita y repetir la prueba (apartado 8). No se ha inventado ningún resultado.
 
 ## 1. Identificación
 
@@ -147,20 +147,39 @@ El frontend espera hasta 20 s (el backend corta a los 15 s para responder antes)
   | `blockReason`, `finishReason` ≠ `STOP`, texto que no es JSON, JSON fuera de contrato | 502 |
   | tiempo agotado | 504 |
 
-### Prueba con el modelo real — pendiente de captura del estudiante
+### Prueba con el modelo real (30 de noviembre de 2026): bloqueada por créditos agotados
 
-No se ha ejecutado ninguna consulta contra Gemini con una clave real, así que **no hay resultado que mostrar todavía**. Para completarla:
+Se levantó `pnpm server` con `GEMINI_MODEL=gemini-3.5-flash-lite` y la clave real del estudiante en `server/.env` (ignorado por Git; la clave no aparece en este documento ni en el registro). Se hicieron tres consultas con textos ficticios mediante `curl`:
 
-1. Seguir el apartado 6 con una clave real.
-2. Con los dos procesos en marcha, escribir un texto **ficticio** (ver el apartado 9), por ejemplo «Tengo palpitaciones y me falta el aire al subir escaleras desde hace dos días», y pulsar «Analizar con IA».
-3. Capturar la pantalla con el resultado (especialidad, urgencia, resumen y recomendaciones) y la terminal del backend sin la clave visible.
-4. Anotar aquí la fecha, el modelo usado y la captura. Si hace falta, repetir con `curl`:
+```bash
+curl -s -X POST http://127.0.0.1:3001/api/analizar -H "Content-Type: application/json" -d '{"sintomas":"mi hijo de 5 años tiene fiebre y tos desde ayer"}'
+```
 
-   ```bash
-   curl -s -X POST http://localhost:3001/api/analizar \
-     -H "Content-Type: application/json" \
-     -d '{"sintomas":"Tengo palpitaciones y me falta el aire al subir escaleras"}'
-   ```
+| Petición (`sintomas`) | Respuesta del backend | Tiempo |
+|---|---|---|
+| «mi hijo de 5 años tiene fiebre y tos desde ayer» | **502** `{"error":"El servicio de IA respondió con un error."}` | 0,85 s |
+| «siento dolor fuerte en el pecho y palpitaciones al subir escaleras» | **502**, el mismo mensaje | 0,55 s |
+| «tengo dolor de cabeza leve y cansancio desde hace dos días» | **502**, el mismo mensaje | 0,19 s |
+
+El registro del servidor (la clave se tacha y no se imprime) muestra la causa, idéntica en las tres consultas:
+
+```text
+Gemini respondió con el estado 402. Your prepayment credits are depleted. Please go to AI Studio at https://ai.studio/projects to manage your project and billing. Learn more at https://ai.google.dev/gemini-api/docs/billing#prepay.
+```
+
+Qué se pudo comprobar con ello, y qué no:
+
+- **La clave es válida:** `GET https://generativelanguage.googleapis.com/v1beta/models` con la cabecera `x-goog-api-key` respondió **200** y listó `gemini-3.5-flash-lite` (con `generateContent`), de modo que el modelo por defecto existe.
+- **El formato de la petición es aceptado:** Gemini valida el cuerpo antes de cobrar. Una petición con un campo inventado o sin `contents` recibe **400** («Cannot find field», «contents is not specified»); en cambio, el cuerpo real del backend (con `generationConfig.responseFormat`) llegó hasta la comprobación de crédito y devolvió 402, sin pasar por el reintento de 400. Por tanto el campo `responseFormat` y el esquema son válidos.
+- **El 402 no depende del modelo:** una petición mínima a `gemini-2.5-flash-lite`, `gemini-2.5-flash`, `gemini-3.1-flash-lite`, `gemini-3.5-flash` y `gemini-flash-lite-latest` devolvió el mismo 402. El problema es la facturación del proyecto de la clave, no el código.
+- **CORS desde el origen del frontend:** `OPTIONS /api/analizar` con `Origin: http://localhost:5173` respondió **204** con `Access-Control-Allow-Origin: http://localhost:5173`, `Allow-Methods: POST, OPTIONS`, `Allow-Headers: Content-Type` y `Max-Age: 600`; con otro origen, 204 sin `Allow-Origin`.
+- **No se pudo comprobar** una respuesta 200 del modelo ni cómo cumple el contrato `esquemaAnalisis` en la práctica. Esa evidencia sigue pendiente y no se simuló.
+
+Para completarla:
+
+1. Recargar créditos del proyecto de la clave en <https://ai.studio/projects>, o crear una clave nueva en <https://aistudio.google.com/apikey> dentro de un proyecto con capa gratuita, y ponerla en `server/.env`.
+2. Repetir la consulta de arriba (o las otras dos) y pegar aquí la respuesta real: debe ser **200** con el JSON del apartado 4. Anotar la fecha y el modelo.
+3. Con los dos procesos en marcha (`pnpm server` y `pnpm dev`), abrir <http://localhost:5173>, escribir un texto **ficticio** (apartado 9), por ejemplo «Tengo palpitaciones y me falta el aire al subir escaleras desde hace dos días», pulsar «Analizar con IA» y **capturar la pantalla** (especialidad, urgencia, resumen y recomendaciones) y la terminal del backend sin la clave visible.
 
 ## 9. Aviso de privacidad
 
