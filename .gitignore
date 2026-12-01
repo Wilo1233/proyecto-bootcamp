@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# Secretos (la clave de Gemini vive en server/.env; el ejemplo .env.example sí se sube)
+.env
+server/.env
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

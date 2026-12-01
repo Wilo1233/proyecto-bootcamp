@@ -1,22 +1,11 @@
-import { z } from 'zod/v4'
+// El contrato (esquemas de Zod y el tipo Analisis) vive en contratoIA.ts porque
+// también lo usa el backend (server/). Se re-exporta aquí para que el resto de
+// la demo siga importándolo desde este módulo.
+import { esquemaAnalisis } from './contratoIA.ts'
+import type { Analisis } from './contratoIA.ts'
 
-// Lo que escribe la persona: se recorta y se limita antes de enviarlo a nada.
-export const esquemaEntrada = z
-  .string()
-  .trim()
-  .min(10, { error: 'Describe los síntomas con al menos 10 caracteres' })
-  .max(500, { error: 'Máximo 500 caracteres' })
-
-// Lo que debe devolver el servicio de IA (sea el simulador o uno real). Se
-// valida siempre: nunca se muestra una respuesta que no cumpla este contrato.
-export const esquemaAnalisis = z.object({
-  especialidadSugerida: z.enum(['general', 'pediatria', 'cardiologia']),
-  urgencia: z.enum(['baja', 'media', 'alta']),
-  resumen: z.string().min(1),
-  recomendaciones: z.array(z.string().min(1)).min(1).max(5),
-})
-
-export type Analisis = z.infer<typeof esquemaAnalisis>
+export { esquemaEntrada, esquemaAnalisis } from './contratoIA.ts'
+export type { Analisis } from './contratoIA.ts'
 
 // Configuración PÚBLICA: las variables VITE_* se copian dentro del código que
 // descarga el navegador. Aquí solo va una URL; nunca claves de API ni secretos.
@@ -44,7 +33,7 @@ async function llamarServicio(url: string, sintomas: string): Promise<unknown> {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ sintomas }),
-      signal: AbortSignal.timeout(10_000),
+      signal: AbortSignal.timeout(20_000),
     })
   } catch {
     throw new Error(

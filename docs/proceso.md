@@ -1694,3 +1694,30 @@ Cómo usé la IA. Usé Claude Code con AHK 3.0.0 y el MCP del proyecto para el t
   7. Con un texto sin palabras clave (por ejemplo «tengo cansancio desde hace días») sugiere Medicina General con urgencia «baja».
 - **Verificación hecha:** `pnpm lint` y `pnpm build` (`tsc -b && vite build`) pasan sin errores.
 - **Alcance:** no se modificó `.github/workflows/ci.yml`, `package.json`, `pnpm-lock.yaml`, `docs/specs/*`, los casos de uso, las entregas ni las secciones anteriores de este archivo.
+
+## Taller 1: integración de IA con un backend intermediario (tarea 16, 2026-11-30)
+
+- **Origen:** tarea 16 del harness: sustituir el simulador de la orientación con IA por un modelo real (Gemini) sin exponer la clave de la API. El trabajo está en la rama `feature/taller-1-integracion-ia` y la entrega es el enlace a esa rama en GitHub; el informe completo es `docs/entregas/taller-01-integracion-ia.md`.
+- **Dependencias:** ninguna. `package.json` solo recibió el script `server`; `pnpm-lock.yaml` no cambió. El backend usa `node:http`, `fetch` y Zod, que ya estaban. Node 22.18 o superior ejecuta TypeScript sin compilar, por eso `server/index.ts` solo usa sintaxis que se puede borrar y las importaciones llevan `.ts`.
+- **Qué se hizo:**
+  - `server/index.ts` (nuevo): `POST /api/analizar` en el puerto 3001 (solo en `127.0.0.1`). Valida el cuerpo con `esquemaEntrada` (tope de 16 KB), llama a la API REST de Gemini con la clave en la cabecera `x-goog-api-key`, pide salida estructurada con el mismo contrato y valida la respuesta con `esquemaAnalisis`. Responde `{ "error": "..." }` en español con 400, 404, 405, 413, 500 (sin clave), 502 (fallo o formato inválido de Gemini) y 504 (15 s sin respuesta). CORS solo para `CORS_ORIGIN` (por defecto `http://localhost:5173`) y `OPTIONS` con 204. Si Gemini rechaza `responseFormat` con un 400, se reintenta una vez con `responseMimeType` + `responseJsonSchema`.
+  - `src/demo/contratoIA.ts` (nuevo): `esquemaEntrada`, `esquemaAnalisis` y el tipo `Analisis`, sin nada del navegador, para que los use también el backend. `src/demo/servicioIA.ts` los re-exporta (el resto de la demo no cambió), sube el tiempo máximo de la llamada de 10 s a 20 s y conserva el mock cuando `VITE_IA_API_URL` está vacía.
+  - `server/.env.example` (nuevo): `GEMINI_API_KEY=`, `GEMINI_MODEL=gemini-3.5-flash-lite`, `PORT=3001` y `CORS_ORIGIN`. `.gitignore` ahora ignora `.env` y `server/.env`. `.env.example` documenta `VITE_IA_API_URL=http://localhost:3001/api/analizar` para desarrollo (y HTTPS en producción), con el valor vacío por defecto.
+  - `package.json`: script `server` (`node --env-file-if-exists=server/.env server/index.ts`). `tsconfig.server.json` (referenciado desde `tsconfig.json`) hace que `pnpm build` revise también `server/`.
+  - `README.md` (arquitectura, configuración, backend de IA, limitaciones y documentación) y `docs/entregas/taller-01-integracion-ia.md` (nuevo).
+- **Decisiones:**
+  - **La clave solo en el backend:** las variables `VITE_*` viajan dentro del JavaScript del navegador; la clave vive en `server/.env`, ignorado por Git, y nunca se imprime ni se devuelve.
+  - **CORS en el servidor** y no un proxy de Vite, para que el contrato sea el mismo en desarrollo y en un despliegue futuro.
+  - **Modelo `gemini-3.5-flash-lite`:** estable, con capa gratuita y baja latencia. Se cambia con `GEMINI_MODEL`.
+  - **Mock como valor por defecto:** el sitio publicado y el CI no cambian; el backend es opcional y solo local.
+  - **Escucha solo en `127.0.0.1`** (se cambia con la variable opcional `HOST`), para no exponer a la red un servidor que usa una clave.
+  - **Privacidad:** en la capa gratuita de Gemini el contenido puede usarse para mejorar los productos de Google; se avisa de no escribir datos personales ni de salud reales.
+- **Cómo demostrarlo, paso a paso:**
+  1. Crear una clave en <https://aistudio.google.com/apikey>, copiar `server/.env.example` a `server/.env` y completar `GEMINI_API_KEY`.
+  2. Copiar `.env.example` a `.env.local` con `VITE_IA_API_URL=http://localhost:3001/api/analizar`.
+  3. Ejecutar `pnpm server` y, en otra terminal, `pnpm dev`; abrir `http://localhost:5173`.
+  4. Escribir un texto ficticio («Tengo palpitaciones y me falta el aire al subir escaleras») y pulsar «Analizar con IA»: la respuesta viene del modelo, no del mock.
+  5. Dejar `VITE_IA_API_URL` vacía y reiniciar `pnpm dev` para volver al simulador.
+- **Verificación hecha:** `pnpm lint` y `pnpm build` pasan. Con el backend sin clave se comprobó con `curl`: `OPTIONS` → 204 con las cabeceras CORS, `GET` → 405, ruta desconocida → 404, `POST` con texto corto, JSON inválido o sin `sintomas` → 400, `POST` válido → 500 con mensaje en español y `POST` de 20 KB → 413. El tratamiento de las respuestas de Gemini (reintento, 429, bloqueos, formato inválido, tiempo agotado) se comprobó con respuestas simuladas.
+- **Pendiente:** la prueba con el modelo real. No se ejecutó ninguna consulta contra Gemini porque requiere la clave del estudiante; el apartado «Prueba con el modelo real» del informe queda marcado como pendiente de captura.
+- **Alcance:** no se modificó `.github/workflows/ci.yml`, `pnpm-lock.yaml`, `OrientacionIA.tsx`, `docs/specs/*`, los casos de uso, las entregas anteriores ni las secciones anteriores de este archivo.
