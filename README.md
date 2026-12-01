@@ -34,7 +34,7 @@ Con `pnpm dev`, abre en el navegador la dirección que muestra la terminal (norm
 | Comando | Qué hace |
 |---|---|
 | `pnpm build` | Revisa los tipos (`tsc -b`) y genera la versión de producción (`vite build`). |
-| `pnpm lint` | Ejecuta oxlint. |
+| `pnpm lint` | Valida la calidad del código con ESLint (también corre en el pipeline de CI). |
 | `pnpm preview` | Sirve localmente la versión generada por `pnpm build`. |
 
 ## Configuración pública

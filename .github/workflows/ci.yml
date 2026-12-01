@@ -40,7 +40,7 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Lint
+      - name: Validar calidad (ESLint)
         run: pnpm lint
 
       - name: Build

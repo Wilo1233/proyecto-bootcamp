@@ -1694,3 +1694,24 @@ Cómo usé la IA. Usé Claude Code con AHK 3.0.0 y el MCP del proyecto para el t
   7. Con un texto sin palabras clave (por ejemplo «tengo cansancio desde hace días») sugiere Medicina General con urgencia «baja».
 - **Verificación hecha:** `pnpm lint` y `pnpm build` (`tsc -b && vite build`) pasan sin errores.
 - **Alcance:** no se modificó `.github/workflows/ci.yml`, `package.json`, `pnpm-lock.yaml`, `docs/specs/*`, los casos de uso, las entregas ni las secciones anteriores de este archivo.
+
+## Taller 6: quality gate con ESLint (tarea 18, 2026-11-30)
+
+- **Origen:** tarea 18 del harness: validar la calidad del código con ESLint en el pipeline, demostrar que un error detiene el PR y descargar el artefacto. La entrega queda en `docs/entregas/taller-06-quality-gate.md` (capturas en `docs/entregas/taller-06-quality-gate/`).
+- **Dependencias:** se quitó `oxlint` y se añadieron como `devDependencies` `eslint` ^10.16.0, `@eslint/js` ^10.0.1, `typescript-eslint` ^8.74.0, `eslint-plugin-react-hooks` ^7.1.1, `eslint-plugin-react-refresh` ^0.5.8 y `globals` ^17.14.0 (`pnpm-lock.yaml` actualizado). TypeScript sigue en 6.0.3, versión que `typescript-eslint` 8.74 admite (`>=4.8.4 <6.1.0`).
+- **Qué se hizo, en orden** (rama `feature/quality-validation`, PR #3):
+
+  | Paso | Commit / evento | Resultado | Ejecución |
+  |---|---|---|---|
+  | Reto 1: ESLint como quality gate | `4410f37`: `eslint.config.js`, script `lint` = `eslint .`, paso del workflow «Validar calidad (ESLint)», `.oxlintrc.json` borrado | `pnpm lint` y `pnpm build` pasan en local | — |
+  | Reto 2: error intencional | `d1bbfb6` quita la `}` de `{listo ? <IconoCheck /> : numero}` en `src/demo/Paso.tsx` | «Validar calidad (ESLint)» falla con `Paso.tsx 32:8 Parsing error: '}' expected`; «Build» y «Subir artefacto» omitidos; «Deploy AWS S3» omitido | `46549104522` |
+  | Corrección | `96ca2ca` restaura la llave | «Build» éxito; «Deploy AWS S3» omitido (es un PR) | `46549205520` |
+
+- **Reto 3, artefacto:** `react-build` (id 15441175350, 187 729 bytes) descargado con `gh run download`; contiene `index.html`, `assets/index-DDuscQcu.css`, `assets/index-IgzL2JKL.js`, `favicon.svg` e `icons.svg`. Los nombres con hash coinciden con los de `pnpm build` en local.
+- **Decisiones:**
+  - **ESLint en lugar de oxlint:** el taller pide ESLint y mantener los dos duplicaba reglas. El comentario de supresión de `ReservaDemo.tsx` pasó de `oxlint-disable-next-line react/refs` a `eslint-disable-next-line react-hooks/refs`, con el mismo motivo; la lógica no cambió.
+  - **Sin cambiar el orden del workflow:** solo se renombró el paso `Lint`; ya corría antes de `Build`.
+  - **Error solo en la rama:** el error intencional nunca llegó a `main`.
+  - **Menciones antiguas a oxlint:** las secciones anteriores de este archivo y de las entregas son registro histórico y no se reescribieron.
+- **Pendiente:** fusionar el PR #3, comprobar el despliegue a S3 (las credenciales temporales de AWS Academy deben estar vigentes) y completar el paso 4 y el PDF de la entrega.
+- **Alcance:** no se modificó `src/` salvo el comentario de `ReservaDemo.tsx` y el error intencional corregido en `Paso.tsx` (sin diferencia neta), ni `docs/specs/*` ni las secciones anteriores de este archivo.
