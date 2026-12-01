@@ -28,7 +28,7 @@ export function Paso({
           fw={700}
           style={{ flexShrink: 0 }}
         >
-          {listo ? <IconoCheck /> : numero
+          {listo ? <IconoCheck /> : numero}
         </ThemeIcon>
         <div>
           <Title order={2}>
